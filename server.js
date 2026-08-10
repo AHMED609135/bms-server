@@ -94,11 +94,23 @@ mobileWss.on('connection', (ws, req) => {
         if (data.type === 'points') {
           latestBmsData.points    = { ...latestBmsData.points, ...data.points };
           latestBmsData.timestamp = new Date().toISOString();
+          latestBmsData.status    = 'online';
           broadcast({ type: 'points', points: latestBmsData.points, timestamp: latestBmsData.timestamp });
+        }
+        if (data.type === 'clear') {
+          // Page navigation — clear old points
+          latestBmsData.points = {};
+          broadcast({ type: 'points', points: {}, timestamp: new Date().toISOString() });
+          console.log('[WS] Points cleared (page navigation)');
         }
         if (data.type === 'alarms') {
           latestBmsData.alarms = data.alarms;
           broadcast({ type: 'alarms', alarms: data.alarms });
+        }
+        if (data.type === 'ping') {
+          // Keep status online while workstation pings
+          latestBmsData.status = 'online';
+          ws.send(JSON.stringify({ type: 'pong' }));
         }
       } catch (e) {}
     });
